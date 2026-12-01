@@ -179,21 +179,21 @@ Local 存储只有 `generate_cas` 与 `delete_source` 两个开关。
 版本号**跟随上游**：`v<上游版本>-cas.<N>`。
 
 - `<上游版本>` = 当前代码所包含的最新上游 release tag（用 `git describe --tags --abbrev=0 upstream/main` 查）
-- `N` 在本基座上递增；一旦同步到上游的新版本，重置为 `1`
+- `N` 是**该上游版本上的第几次发布**，从 `1` 开始；上游版本号一变，`N` 就重置为 `1`
 
 ```bash
 # 查当前应基于的上游版本
 git fetch upstream --tags
 git describe --tags --abbrev=0 upstream/main     # 例如 v4.2.10
 
-# 发版
-git tag v4.2.10-cas.6
-git push origin v4.2.10-cas.6
+# 发版：基座是 v4.2.10 的第一版
+git tag v4.2.10-cas.1
+git push origin v4.2.10-cas.1
 ```
 
 `build.sh` 从最近的 git tag 推导版本；tag 已带 `-cas.N` 时原样使用，从上游裸 tag 出发时自动补 `-cas.1`。
 
-> 历史说明：最早的 `v4.2.9-cas.1` ~ `v4.2.9-cas.5` 前缀写错了——当时的基座提交 `7c26f101` 实际对应上游 `v4.2.10`。自下一个版本起统一按上游版本号命名，旧 tag 保留不动。
+> 历史说明：`v4.2.9-cas.1` ~ `v4.2.9-cas.5` 的前缀写错了——当时的基座提交 `7c26f101` 实际对应上游 `v4.2.10`。自下一版起统一为 `v4.2.10-cas.1` 并重新计数，旧 tag 保留不动。
 
 ## 文档
 
