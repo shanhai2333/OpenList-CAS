@@ -133,9 +133,22 @@ Local 存储只有 `generate_cas` 与 `delete_source` 两个开关。
 |---|---|---|
 | `Beta Release builds` | push `main` / 手动 | 多平台交叉编译并上传到 `beta` release |
 | `Beta Release (Docker)` | push `main` / PR / 手动 | 构建并推送 `beta` 镜像 |
-| `Release builds (Docker)` | push `v*` tag / 手动 | 构建并推送对应版本 tag 的镜像 |
-| `Release Automatic changelog` | push `v*` tag | 生成 release notes |
+| `Release builds` | push `v*` tag / 手动 | 多平台二进制（`openlist-*.tar.gz` / `.zip`）上传到该 tag 的 release |
+| `Release builds (Docker)` | push `v*` tag / 手动 | 构建并推送对应版本 tag 的镜像（含 `latest`） |
+| `Release Automatic changelog` | push `v*` tag / 手动 | 生成 release notes |
 | `Test Build` | PR / 手动 | 单元测试 + 多目标编译 |
+
+也就是说，**打一个 `v*` tag 会同时产出三样东西**：release notes、多平台运行包、多架构 Docker 镜像。
+
+打包目标（由 `build.sh` 的 matrix 决定）：
+
+- **Linux**：amd64 / arm64 / armv7 等（含 musl 静态版），以及 loong64 的 abi1.0 / abi2.0
+- **Windows**：amd64、arm64，以及 Win7 兼容版（386 / amd64）
+- **macOS**：amd64、arm64
+- **Android**：amd64 / arm64 / 386 / arm
+- **FreeBSD**：amd64 / 386 / arm64
+
+产物随 release 页一起提供，文件名形如 `openlist-linux-amd64.tar.gz`、`openlist-windows-amd64.zip`，同时附带 `md5-*.txt` 校验文件。
 
 ### 仓库需要配置的 Secrets 与 Variables
 

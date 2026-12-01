@@ -1,29 +1,28 @@
 name: Release builds
 
 on:
-  release:
-    types: [ published ]
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build and upload binaries for (e.g. v4.2.9-cas.5)'
+        required: true
+        type: string
 
 permissions:
   contents: write
 
-jobs:
-  # Set release to prerelease first
-  prerelease:
-    name: Set Prerelease
-    runs-on: ubuntu-latest
-    steps:
-      - name: Prerelease
-        uses: irongut/EditRelease@ccf529ad26dddf9996e7dd0f24ca5da4ea507cc2 # v1.2.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          id: ${{ github.event.release.id }}
-          prerelease: true
+concurrency:
+  group: release-builds-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
 
-  # Main release job for all platforms
+jobs:
+  # 多平台二进制：产出 openlist-*.tar.gz / *.zip 并挂到对应 tag 的 release 上
   release:
-    needs: prerelease
     strategy:
+      fail-fast: false
       matrix:
         target-platform: [ '', 'android', 'freebsd', 'linux_musl', 'linux_musl_arm' ]
     name: Release ${{ matrix.target-platform && format('{0} ', matrix.target-platform) || '' }}
@@ -50,6 +49,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 1
           fetch-tags: true
 
@@ -71,7 +71,14 @@ jobs:
       - name: Upload assets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag || github.ref_name }}"
+          # release 由 changelog 工作流创建，可能晚于本任务的开始时间，这里兜底创建
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
+          fi
           for file in build/compress/*; do
-            gh release upload "${{ github.event.release.tag_name }}" "$file" --clobber
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "$file" --clobber
           done
