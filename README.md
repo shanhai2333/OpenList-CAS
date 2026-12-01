@@ -18,7 +18,7 @@
 
 - **代码基座跟随上游**：分支基于上游 `main`，通过 merge 同步更新，不另起一套实现。
 - **两套 CAS 并存**：上游的 `.cas.torrent`（torrent 内嵌 CAS）与本分支的 `.cas`（纯元数据侧车）可以同时使用，格式互通。
-- **版本号**：`v<上游版本>-cas.<N>`，`<上游版本>` 取当前所基于的上游 release tag（如 `v4.2.10`），`N` 是本分支在该基座上的第几次发布。
+- **版本号**：默认与上游 release 同名（如 `v4.2.10`）；本分支自己追加更新时用第四位（`v4.2.10.1`、`v4.2.10.2`…）。
 
 ## 特性
 
@@ -176,23 +176,26 @@ Local 存储只有 `generate_cas` 与 `delete_source` 两个开关。
 
 ### 版本号
 
-版本号**跟随上游**：`v<上游版本>-cas.<N>`。
+版本号**跟随上游**，不额外加后缀：
 
-- `<上游版本>` = 上游**最新 release** 的版本号（不写死，发版前现查；GitHub Releases 比 tag 权威）
-- `N` 是**该上游版本上的第几次发布**，从 `1` 开始；上游版本号一变，`N` 就重置为 `1`
+- **默认**：tag 名 = 上游最新 release 的版本号，例如 `v4.2.10`
+- **本分支自己的更新**（上游还没发新版）：加第四位，`v4.2.10.1`、`v4.2.10.2`…
+- 上游发了新版就直接用新版号 `v4.2.11`（不接 `.1`），之后本分支的更新再从 `v4.2.11.1` 起算
 
 ```bash
-# 查上游最新 release 版本
+# 发版前查上游最新 release（GitHub Releases 比 tag 权威）
 curl -fsSL https://api.github.com/repos/OpenListTeam/OpenList/releases/latest | grep tag_name
 
-# 发版：假设官方最新是 v4.2.10，第一版就是
-git tag v4.2.10-cas.1
-git push origin v4.2.10-cas.1
+# 发版
+git tag v4.2.10
+git push origin v4.2.10
 ```
 
-`build.sh` 从最近的 git tag 推导版本；tag 已带 `-cas.N` 时原样使用，从上游裸 tag 出发时自动补 `-cas.1`。
+`build.sh` 直接把最近的 git tag 当作版本号，不做二次加工。
 
-> 历史说明：`v4.2.9-cas.1` ~ `v4.2.9-cas.5` 的前缀写错了——当时的基座提交 `7c26f101` 实际对应上游 `v4.2.10`。自下一版起统一为 `v4.2.10-cas.1` 并重新计数，旧 tag 保留不动。
+> 上游 tag 在本地被放进 `refs/upstream/tags/*` 命名空间（`remote.upstream.tagOpt=--no-tags` + 自定义 refspec），所以本仓库可以放心使用与上游同名的 `v4.2.10` 而不会冲突；要查上游 tag 用 `git for-each-ref refs/upstream/tags`。
+
+> 历史说明：`v4.2.9-cas.1` ~ `v4.2.9-cas.5` 是旧命名（前缀还写错了，基座提交 `7c26f101` 实际对应上游 `v4.2.10`）。这些 tag 保留不动，新版本一律按上面的规则命名。
 
 ## 文档
 
